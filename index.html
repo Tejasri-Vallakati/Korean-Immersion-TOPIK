@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한국어 몰입 (TOPIK 1–2)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: "Pretendard", "Noto Sans KR", sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; min-height: 100vh; align-items: center;
+    }
+    nav {
+      width: 100%; max-width: 720px; display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 8px; padding: 14px; background: #020617; position: sticky; top: 0; z-index: 10;
+    }
+    .tab-btn {
+      background: var(--card); border: 2px solid transparent; color: var(--text);
+      padding: 12px 6px; border-radius: 14px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 1rem;
+    }
+    .tab-btn.active { border-color: var(--accent); background: #172554; }
+    .tab-icon { font-size: 1.5rem; }
+    main {
+      width: 100%; max-width: 720px; padding: 18px; flex: 1;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .card {
+      background: var(--card); border-radius: 20px; padding: 24px;
+      text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .big-hangul { font-size: 4rem; font-weight: 800; margin: 10px 0; color: var(--accent); }
+    .sub-hangul { font-size: 1.4rem; color: var(--good); margin: 6px 0; }
+    .visual-emoji { font-size: 3.5rem; margin: 8px 0; }
+    .controls {
+      display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 18px;
+    }
+    .icon-btn {
+      background: #334155; border: none; color: var(--text);
+      width: 62px; height: 62px; border-radius: 50%; font-size: 1.6rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.12s, background 0.2s;
+    }
+    .icon-btn:hover { background: var(--accent); color: #020617; transform: scale(1.06); }
+    .icon-btn.recording { background: #ef4444; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    .grid-hangul {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 10px;
+    }
+    .tile {
+      background: #334155; border-radius: 14px; padding: 14px 6px;
+      font-size: 1.6rem; font-weight: 700; cursor: pointer; border: 2px solid transparent;
+    }
+    .tile:hover { border-color: var(--accent); }
+    .pill {
+      display: inline-block; background: #0f172a; padding: 6px 14px;
+      border-radius: 999px; font-size: 1rem; color: var(--warn); margin: 4px;
+    }
+    .hidden { display: none; }
+    .speech-result {
+      margin-top: 14px; font-size: 1.3rem; min-height: 32px; color: var(--good);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 100% Universal Icon + Korean Navigation -->
+  <nav>
+    <button class="tab-btn active" onclick="switchTab('hangul', this)">
+      <span class="tab-icon">🔤</span><span>한글</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('batchim', this)">
+      <span class="tab-icon">🧩</span><span>받침</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('vocab', this)">
+      <span class="tab-icon">📖</span><span>단어</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('grammar', this)">
+      <span class="tab-icon">📝</span><span>문법</span>
+    </button>
+  </nav>
+
+  <main>
+    <!-- STAGE 1: HANGUL -->
+    <section id="tab-hangul" class="card">
+      <div class="big-hangul" id="hangul-display">가</div>
+      <div class="controls">
+        <button class="icon-btn" onclick="speakKorean(currentHangul, 1.0)">🔊</button>
+        <button class="icon-btn" onclick="speakKorean(currentHangul, 0.6)">🐢</button>
+        <button class="icon-btn" onclick="checkSpeech(currentHangul, 'hangul-speech')">🎤</button>
+      </div>
+      <div class="speech-result" id="hangul-speech"></div>
+      <hr style="border-color:#334155; margin:20px 0;">
+      <div class="grid-hangul" id="hangul-grid"></div>
+    </section>
+
+    <!-- STAGE 2: BATCHIM & SOUND RULES -->
+    <section id="tab-batchim" class="card hidden">
+      <div class="visual-emoji" id="batchim-emoji">🇰🇷</div>
+      <div class="big-hangul" id="batchim-word">한국어</div>
+      <div class="sub-hangul" id="batchim-sound">[한구거]</div>
+      <div class="pill" id="batchim-rule">연음 (ㄱ → ㄱ)</div>
+      <div class="controls">
+        <button class="icon-btn" onclick="prevBatchim()">⬅️</button>
+        <button class="icon-btn" onclick="speakKorean(batchimList[batchimIdx].word, 1.0)">🔊</button>
+        <button class="icon-btn" onclick="speakKorean(batchimList[batchimIdx].word, 0.6)">🐢</button>
+        <button class="icon-btn" onclick="checkSpeech(batchimList[batchimIdx].word, 'batchim-speech')">🎤</button>
+        <button class="icon-btn" onclick="nextBatchim()">➡️</button>
+      </div>
+      <div class="speech-result" id="batchim-speech"></div>
+    </section>
+
+    <!-- STAGE 3: TOPIK 1-2 VOCABULARY (krdict API + Visual Input) -->
+    <section id="tab-vocab" class="card hidden">
+      <div class="visual-emoji" id="vocab-emoji">🍎</div>
+      <div class="big-hangul" id="vocab-word">사과</div>
+      <div class="sub-hangul" id="vocab-pron">[사과]</div>
+      <p id="vocab-def" style="font-size:1.15rem; color:var(--text); line-height:1.6;">
+        빨갛고 둥글며 달콤한 과일.
+      </p>
+      <p id="vocab-ex" style="font-size:1.1rem; color:var(--accent);">
+        "아침마다 사과를 하나씩 먹어요."
+      </p>
+      <div class="controls">
+        <button class="icon-btn" onclick="prevVocab()">⬅️</button>
+        <button class="icon-btn" onclick="speakKorean(currentVocab.word, 1.0)">🔊</button>
+        <button class="icon-btn" onclick="speakKorean(currentVocab.example, 0.85)">💬</button>
+        <button class="icon-btn" onclick="checkSpeech(currentVocab.word, 'vocab-speech')">🎤</button>
+        <button class="icon-btn" onclick="nextVocab()">➡️</button>
+      </div>
+      <div class="speech-result" id="vocab-speech"></div>
+    </section>
+
+    <!-- STAGE 4: TOPIK 1-2 GRAMMAR (i+1 Comprehensible Input) -->
+    <section id="tab-grammar" class="card hidden">
+      <div class="visual-emoji" id="gram-emoji">☕</div>
+      <div class="big-hangul" style="font-size:2.4rem;" id="gram-pattern">-고 싶어요</div>
+      <p id="gram-ex1" style="font-size:1.3rem;">저는 한국에 <b>가고 싶어요</b>.</p>
+      <p id="gram-ex2" style="font-size:1.3rem; color:var(--muted);" class="hidden" id="gram-more">
+        따뜻한 커피를 <b>마시고 싶어요</b>.
+      </p>
+      <div class="controls">
+        <button class="icon-btn" onclick="prevGrammar()">⬅️</button>
+        <button class="icon-btn" onclick="speakKorean(grammarList[gramIdx].speak, 0.9)">🔊</button>
+        <button class="icon-btn" onclick="toggleHint()">💡</button>
+        <button class="icon-btn" onclick="checkSpeech(grammarList[gramIdx].speak, 'gram-speech')">🎤</button>
+        <button class="icon-btn" onclick="nextGrammar()">➡️</button>
+      </div>
+      <div class="speech-result" id="gram-speech"></div>
+    </section>
+  </main>
+
+  <script>
+    // Set this to your deployed proxy URL (e.g., "/api/krdict") once hosted on Vercel
+    const PROXY_URL = "/api/krdict";
+
+    // --- 1. HANGUL DATA ---
+    const hangulChars = [
+      "가","나","다","라","마","바","사","아","자","차","카","타","파","하",
+      "거","너","더","러","머","버","서","어","저","고","노","도","구","누"
+    ];
+    let currentHangul = "가";
+    const grid = document.getElementById("hangul-grid");
+    hangulChars.forEach(ch => {
+      const btn = document.createElement("button");
+      btn.className = "tile";
+      btn.textContent = ch;
+      btn.onclick = () => {
+        currentHangul = ch;
+        document.getElementById("hangul-display").textContent = ch;
+        speakKorean(ch, 1.0);
+      };
+      grid.appendChild(btn);
+    });
+
+    // --- 2. BATCHIM & SOUND SHIFT RULES ---
+    const batchimList = [
+      { emoji: "🇰🇷", word: "한국어", sound: "[한구거]", rule: "연음 (ㄱ → ㄱ)" },
+      { emoji: "🍚", word: "먹어요", sound: "[머거요]", rule: "연음 (ㄱ → ㄱ)" },
+      { emoji: "📚", word: "읽어요", sound: "[일거요]", rule: "겹받침 연음 (ㄺ → ㄹ+ㄱ)" },
+      { emoji: "🏫", word: "학교", sound: "[학꾜]", rule: "경음화 (ㄱ+ㄱ → ㄲ)" },
+      { emoji: "🙏", word: "감사합니다", sound: "[감사함니다]", rule: "비음화 (ㅂ+ㄴ → ㅁ+ㄴ)" },
+      { emoji: "🌸", word: "꽃", sound: "[꼳]", rule: "대표음 (ㅊ → ㄷ)" },
+      { emoji: "🌼", word: "꽃이", sound: "[꼬치]", rule: "연음 (ㅊ → ㅊ)" }
+    ];
+    let batchimIdx = 0;
+    function renderBatchim() {
+      const b = batchimList[batchimIdx];
+      document.getElementById("batchim-emoji").textContent = b.emoji;
+      document.getElementById("batchim-word").textContent = b.word;
+      document.getElementById("batchim-sound").textContent = b.sound;
+      document.getElementById("batchim-rule").textContent = b.rule;
+    }
+    function nextBatchim() { batchimIdx = (batchimIdx + 1) % batchimList.length; renderBatchim(); }
+    function prevBatchim() { batchimIdx = (batchimIdx - 1 + batchimList.length) % batchimList.length; renderBatchim(); }
+
+    // --- 3. TOPIK 1-2 VOCABULARY (Zero-Storage krdict Fetcher + Starter Cache) ---
+    const seedWords = [
+      { q: "사과", emoji: "🍎", def: "빨갛고 둥글며 달콤한 과일.", ex: "아침마다 사과를 하나씩 먹어요." },
+      { q: "학교", emoji: "🏫", def: "학생들이 모여 공부를 배우는 곳.", ex: "매일 아침 8시에 학교에 가요." },
+      { q: "물", emoji: "💧", def: "마시거나 씻을 때 쓰는 맑은 액체.", ex: "목이 말라서 차가운 물을 마셨어요." },
+      { q: "친구", emoji: "🧑‍🤝‍🧑", def: "가깝게 오래 사귄 사람.", ex: "주말에 친구와 같이 영화를 봐요." },
+      { q: "병원", emoji: "🏥", def: "아픈 사람을 진찰하고 치료하는 곳.", ex: "감기에 걸려서 병원에 갔어요." },
+      { q: "지하철", emoji: "🚇", def: "땅속으로 다니는 빠른 기차.", ex: "서울에서는 지하철이 아주 편리해요." }
+    ];
+    let vocabIdx = 0;
+    let currentVocab = { word: "사과", pron: "사과", definition: seedWords[0].def, example: seedWords[0].ex, emoji: "🍎" };
+
+    async function loadVocab(index) {
+      const seed = seedWords[index];
+      // Immediate display from lightweight seed while querying krdict API
+      currentVocab = { word: seed.q, pron: seed.q, definition: seed.def, example: seed.ex, emoji: seed.emoji };
+      renderVocab();
+
+      try {
+        const res = await fetch(`${PROXY_URL}?q=${encodeURIComponent(seed.q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.items && data.items.length > 0) {
+          const top = data.items[0];
+          currentVocab = {
+            word: top.word || seed.q,
+            pron: top.pronunciation || seed.q,
+            definition: top.definition || seed.def,
+            example: top.example || seed.ex,
+            emoji: seed.emoji
+          };
+          renderVocab();
+        }
+      } catch (e) {
+        // Offline / local file fallback stays seamless
+      }
+    }
+    function renderVocab() {
+      document.getElementById("vocab-emoji").textContent = currentVocab.emoji;
+      document.getElementById("vocab-word").textContent = currentVocab.word;
+      document.getElementById("vocab-pron").textContent = `[${currentVocab.pron}]`;
+      document.getElementById("vocab-def").textContent = currentVocab.definition;
+      document.getElementById("vocab-ex").textContent = `"${currentVocab.example}"`;
+    }
+    function nextVocab() { vocabIdx = (vocabIdx + 1) % seedWords.length; loadVocab(vocabIdx); }
+    function prevVocab() { vocabIdx = (vocabIdx - 1 + seedWords.length) % seedWords.length; loadVocab(vocabIdx); }
+
+    // --- 4. TOPIK 1-2 GRAMMAR ---
+    const grammarList = [
+      { emoji: "✈️", pattern: "-고 싶어요", ex1: "저는 한국에 <b>가고 싶어요</b>.", ex2: "따뜻한 커피를 <b>마시고 싶어요</b>.", speak: "저는 한국에 가고 싶어요" },
+      { emoji: "🏃", pattern: "-(으)ㄹ 수 있어요", ex1: "한국어를 <b>읽을 수 있어요</b>.", ex2: "매운 음식을 <b>먹을 수 있어요</b>.", speak: "한국어를 읽을 수 있어요" },
+      { emoji: "☔", pattern: "-아/어서", ex1: "비가 <b>와서</b> 집에 있어요.", ex2: "배가 <b>고파서</b> 밥을 먹어요.", speak: "비가 와서 집에 있어요" },
+      { emoji: "📅", pattern: "-(으)ㄹ 거예요", ex1: "내일 도서관에 <b>갈 거예요</b>.", ex2: "주말에 한국 음식을 <b>만들 거예요</b>.", speak: "내일 도서관에 갈 거예요" }
+    ];
+    let gramIdx = 0;
+    function renderGrammar() {
+      const g = grammarList[gramIdx];
+      document.getElementById("gram-emoji").textContent = g.emoji;
+      document.getElementById("gram-pattern").textContent = g.pattern;
+      document.getElementById("gram-ex1").innerHTML = g.ex1;
+      document.getElementById("gram-ex2").innerHTML = g.ex2;
+      document.getElementById("gram-ex2").classList.add("hidden");
+    }
+    function toggleHint() { document.getElementById("gram-ex2").classList.toggle("hidden"); }
+    function nextGrammar() { gramIdx = (gramIdx + 1) % grammarList.length; renderGrammar(); }
+    function prevGrammar() { gramIdx = (gramIdx - 1 + grammarList.length) % grammarList.length; renderGrammar(); }
+
+    // --- 5. SPEECH SYNTHESIS (TTS) & RECOGNITION (STT) ---
+    function speakKorean(text, rate = 1.0) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ko-KR";
+      utter.rate = rate;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function checkSpeech(target, outputId) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const out = document.getElementById(outputId);
+      if (!SpeechRec) {
+        out.textContent = "⚠️ Chrome / Edge";
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = "ko-KR";
+      out.textContent = "🎤 ...";
+      rec.onresult = (e) => {
+        const spoken = e.results[0][0].transcript.replace(/\s+/g, "");
+        const cleanTarget = target.replace(/\s+/g, "");
+        out.textContent = spoken === cleanTarget ? `⭕ ${spoken}` : `🔄 ${spoken}`;
+      };
+      rec.onerror = () => { out.textContent = "❌"; };
+      rec.start();
+    }
+
+    // --- TAB NAVIGATION ---
+    function switchTab(name, btn) {
+      document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+      document.getElementById(`tab-${name}`).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    // Initial Load
+    renderBatchim();
+    loadVocab(0);
+    renderGrammar();
+  </script>
+</body>
+</html>
